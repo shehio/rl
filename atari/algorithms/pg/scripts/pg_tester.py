@@ -22,6 +22,7 @@ from game_configs import (
     get_output_size,
     get_network_file,
 )
+from pg_trainer import find_latest_model_episode
 
 
 class PolicyGradientTester:
@@ -90,32 +91,7 @@ class PolicyGradientTester:
             load_episode = self.config.get("load_episode")
             if load_episode is None:
                 # Find the latest episode automatically
-                import re
-
-                model_dir = "atari/scripts/policy-gradient/models"
-
-                pattern_map = {
-                    "pong": r"torch_mlp_ALE_Pong_v5.*_(\d+)$",
-                    "breakout": r"torch_mlp_ALE_Breakout_v5.*_(\d+)$",
-                    "pacman": r"torch_mlp_pacman_ALE_MsPacman_v5_cnn.*_(\d+)$",
-                }
-
-                pattern = pattern_map.get(self.game_name)
-                if not pattern:
-                    print("Error: Cannot auto-detect episode for this game")
-                    return
-
-                max_episode = 0
-                for fname in os.listdir(model_dir):
-                    match = re.search(pattern, fname)
-                    if match:
-                        try:
-                            ep = int(match.group(1))
-                            if ep > max_episode:
-                                max_episode = ep
-                        except ValueError:
-                            continue
-
+                max_episode = find_latest_model_episode(self.game_name)
                 if max_episode == 0:
                     print(f"Error: No model files found for {self.game_name}")
                     return

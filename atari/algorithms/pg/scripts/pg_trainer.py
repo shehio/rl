@@ -15,6 +15,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".
 
 from pg.hyperparameters import HyperParameters
 from pg.game import Game
+from pg.paths import get_models_dir
 
 # Import game configs using absolute path
 sys.path.append(os.path.dirname(__file__))
@@ -29,9 +30,7 @@ from game_configs import (
 import re
 
 
-def find_latest_model_episode(
-    game_name: str, model_dir: str = "atari/scripts/policy-gradient/models"
-) -> int:
+def find_latest_model_episode(game_name: str) -> int:
     """Find the latest episode number for the given game by scanning the model directory."""
     import os
 
@@ -44,6 +43,8 @@ def find_latest_model_episode(
     if not pattern:
         return 0
     max_episode = 0
+    game_id = get_game_config(game_name).game_id
+    model_dir = get_models_dir(game_id.replace("/", "_").replace("-", "_"))
     if not os.path.exists(model_dir):
         return 0
     for fname in os.listdir(model_dir):
