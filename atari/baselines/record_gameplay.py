@@ -19,15 +19,12 @@ def find_most_recent_model(game_name):
     Find the most recent model for a given game.
     Returns the model path without .zip extension.
     """
-    model_dirs = [f"../models/baselines/{game_name.lower()}"]
-
-    all_models = []
-
-    for model_dir in model_dirs:
-        if os.path.exists(model_dir):
-            pattern = os.path.join(model_dir, "*.zip")
-            models = glob.glob(pattern)
-            all_models.extend(models)
+    # atari_baseline_train.py saves next to the per-game folders of older models,
+    # so look there first.
+    game = game_name.lower()
+    all_models = glob.glob(f"../models/baselines/{game}_*.zip") or glob.glob(
+        f"../models/baselines/{game}/*.zip"
+    )
 
     if not all_models:
         raise FileNotFoundError(f"No models found for game '{game_name}'")
@@ -160,7 +157,8 @@ def run_recording(model_path, env_name, game_name):
 
     # Generate output filenames
     timesteps = extract_timesteps_from_model(model_path)
-    video_filename = f"{game_name}_dqn_cnn_{timesteps}_gameplay.mp4"
+    model_name = re.sub(r"_\d+$", "", os.path.basename(model_path))
+    video_filename = f"{model_name}_{timesteps}_gameplay.mp4"
 
     video_path = videos_dir / video_filename
 

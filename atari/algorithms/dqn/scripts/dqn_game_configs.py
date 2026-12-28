@@ -3,6 +3,7 @@ Game configurations for DQN training.
 Contains all game-specific settings, agents, and hyperparameters.
 """
 
+import os
 import torch
 from typing import Dict, Any
 from dqn.agent import Agent
@@ -42,11 +43,8 @@ class DQNGameConfig:
         self.image_config = image_config
 
 
-def find_latest_dqn_model_episode(
-    game_name: str, model_dir: str = "atari/scripts/dqn/models"
-) -> int:
+def find_latest_dqn_model_episode(game_name: str, model_dir: str) -> int:
     """Find the latest episode number for the given DQN game by scanning the model directory."""
-    import os
     import re
 
     pattern_map = {
@@ -180,7 +178,9 @@ def get_dqn_hyperparameters(game_name: str, config: Dict[str, Any]) -> HyperPara
     # Model config
     load_episode = config.get("load_episode")
     if load_episode is None:
-        load_episode = find_latest_dqn_model_episode(game_name)
+        load_episode = find_latest_dqn_model_episode(
+            game_name, os.path.dirname(game_config.model_config.model_path)
+        )
 
     save_interval = config.get("save_interval")
     if save_interval is None:

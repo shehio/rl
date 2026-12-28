@@ -11,20 +11,18 @@ from unittest.mock import MagicMock
 # Add atari/algorithms to the path so the `dqn` package resolves
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "atari", "algorithms"))
 
-try:
-    import torch
-    from dqn.agent import Agent
-    from dqn.model import DuelCNN
-    from dqn.pacman.model import DuelCNNImproved
-    from dqn.config.hyperparameters import HyperParameters
-    from dqn.config.environment_config import EnvironmentConfig
-    from dqn.config.model_config import ModelConfig
-    from dqn.config.training_config import TrainingConfig
-    from dqn.config.learning_config import LearningConfig
-    from dqn.config.exploration_config import ExplorationConfig
-    from dqn.config.image_config import ImageConfig
-except ImportError as e:
-    pytest.skip(f"Could not import DQN modules: {e}", allow_module_level=True)
+import torch
+from dqn.agent import Agent
+from dqn.pacman.agent import AgentImproved
+from dqn.model import DuelCNN
+from dqn.pacman.model import DuelCNNImproved
+from dqn.config.hyperparameters import HyperParameters
+from dqn.config.environment_config import EnvironmentConfig
+from dqn.config.model_config import ModelConfig
+from dqn.config.training_config import TrainingConfig
+from dqn.config.learning_config import LearningConfig
+from dqn.config.exploration_config import ExplorationConfig
+from dqn.config.image_config import ImageConfig
 
 
 def make_hyperparams(**training_overrides):
@@ -135,14 +133,29 @@ class TestDQNAgent:
         assert 0 <= action < 6
 
     def test_agent_preprocess(self):
-        """preProcess crops, resizes, grayscales, and normalizes the frame."""
+        """preProcess crops, resizes, and grayscales, and keeps the frame upright."""
+        for agent_class in (Agent, AgentImproved):
+            agent = agent_class(make_mock_env(), make_hyperparams())
+            image = np.zeros((210, 160, 3), dtype=np.uint8)
+            image[100:120] = 255  # a band across the whole screen
+            frame = agent.preProcess(image)
+            assert frame.shape == (80, 64)
+            assert frame.dtype == np.uint8  # floats make the replay memory 8x bigger
+            assert frame.max() == 255
+            assert (frame == frame[:, :1]).all()  # still a band
+
+    def test_agent_preprocess_for_old_checkpoints(self):
+        """Old checkpoints learned on regrouped rows, so they still get them."""
         agent = Agent(make_mock_env(), make_hyperparams())
         image = np.random.randint(0, 256, (210, 160, 3), dtype=np.uint8)
-        frame = agent.preProcess(image)
-        assert frame.ndim == 2
-        assert frame.size == 80 * 64
-        assert frame.min() >= 0.0
-        assert frame.max() <= 1.0
+        upright = agent.preProcess(image)
+        agent.regrouped_frames = True
+        assert (agent.preProcess(image) == upright.reshape(64, 80)).all()
+
+    def test_agent_to_tensor_normalizes(self):
+        agent = Agent(make_mock_env(), make_hyperparams())
+        tensor = agent.toTensor(np.array([0, 255], dtype=np.uint8))
+        assert tensor.tolist() == [0.0, 1.0]
 
     def test_agent_store_results(self):
         agent = Agent(make_mock_env(), make_hyperparams())
@@ -172,6 +185,26 @@ class TestDQNAgent:
         assert torch.is_tensor(loss)
         assert loss.item() >= 0.0
         assert isinstance(max_q, float)
+
+    def test_target_network_updates_every_10000_training_steps(self):
+        agent = Agent(
+            make_mock_env(),
+            make_hyperparams(batch_size=4, min_memory_len=4, max_memory_len=16),
+        )
+        state = np.random.randint(0, 256, (4, 80, 64), dtype=np.uint8)
+        for _ in range(4):
+            agent.storeResults(state, 1, 1.0, state, False)
+
+        def in_sync():
+            online = agent.online_model.state_dict()
+            target = agent.target_model.state_dict()
+            return all(torch.equal(online[name], target[name]) for name in online)
+
+        agent.training_steps = 9998
+        agent.train()
+        assert not in_sync()
+        agent.train()
+        assert in_sync()
 
     def test_adaptive_epsilon_decays(self):
         agent = Agent(make_mock_env(), make_hyperparams())

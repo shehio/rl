@@ -56,9 +56,16 @@ class Agent:
         # Optimizer using hyperparams
         self.optimizer = optim.Adam(self.online_model.parameters(), lr=self.alpha)
 
+        # Checkpoints saved before 28 December 2026 learned on frames whose pixel
+        # rows were regrouped by a wrong reshape. Loading one turns this on.
+        self.regrouped_frames = False
+
+        # Training step counter for target network updates
+        self.training_steps = 0
+
     def preProcess(self, image):
         """
-        Process image crop resize, grayscale and normalize the images
+        Process image crop resize and grayscale the images
         """
         # Convert to numpy array if it's not already
         if not isinstance(image, np.ndarray):
@@ -80,9 +87,21 @@ class Agent:
             self.crop_dim[0] : self.crop_dim[1], self.crop_dim[2] : self.crop_dim[3]
         ]  # Cut from top
         frame = cv2.resize(frame, (self.target_w, self.target_h))  # Resize
-        frame = frame.reshape(self.target_w, self.target_h) / 255  # Normalize
+        if self.regrouped_frames:
+            frame = frame.reshape(self.target_w, self.target_h)
 
-        return frame
+        return frame  # uint8, so the replay memory stays small
+
+    def toTensor(self, state):
+        """
+        Move frames to the device and normalize them
+        """
+        return (
+            torch.tensor(
+                state, dtype=torch.float, device=self.hyperparams.environment.device
+            )
+            / 255
+        )
 
     def act(self, state):
         """
@@ -95,9 +114,7 @@ class Agent:
             action = random.randrange(self.action_size)
         else:
             with torch.no_grad():
-                state = torch.tensor(
-                    state, dtype=torch.float, device=self.hyperparams.environment.device
-                ).unsqueeze(0)
+                state = self.toTensor(state).unsqueeze(0)
                 q_values = self.online_model.forward(state)  # (1, action_size)
                 action = torch.argmax(
                     q_values
@@ -124,12 +141,8 @@ class Agent:
         next_state = np.concatenate(next_state)
 
         # Convert them to tensors
-        state = torch.tensor(
-            state, dtype=torch.float, device=self.hyperparams.environment.device
-        )
-        next_state = torch.tensor(
-            next_state, dtype=torch.float, device=self.hyperparams.environment.device
-        )
+        state = self.toTensor(state)
+        next_state = self.toTensor(next_state)
         action = torch.tensor(
             action, dtype=torch.long, device=self.hyperparams.environment.device
         )
@@ -163,6 +176,11 @@ class Agent:
         self.optimizer.zero_grad()
         loss.backward()
         self.optimizer.step()
+
+        # Update target network every 10,000 training steps
+        self.training_steps += 1
+        if self.training_steps % 10000 == 0:
+            self.target_model.load_state_dict(self.online_model.state_dict())
 
         return loss, torch.max(state_q_values).item()
 

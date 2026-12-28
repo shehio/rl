@@ -89,6 +89,7 @@ class DQNTester:
                     with open(epsilon_path, "r") as outfile:
                         param = json.load(outfile)
                         agent.epsilon = param.get("epsilon", agent.epsilon)
+                        agent.regrouped_frames = param.get("regrouped_frames", True)
                     print(f"Epsilon loaded: {agent.epsilon}")
                 else:
                     print(
@@ -124,11 +125,7 @@ class DQNTester:
                         action = np.random.randint(0, env.action_space.n)
                     else:
                         with torch.no_grad():
-                            state_tensor = torch.tensor(
-                                state,
-                                dtype=torch.float,
-                                device=hyperparams.environment.device,
-                            ).unsqueeze(0)
+                            state_tensor = agent.toTensor(state).unsqueeze(0)
                             q_values = agent.online_model.forward(state_tensor)
                             action = torch.argmax(q_values).item()
 

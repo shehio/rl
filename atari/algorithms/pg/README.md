@@ -97,10 +97,12 @@ temperature = 1.0
 
 ## 💾 Model Storage
 
-Trained models are saved in:
-- `../../models/pg/pong/` for Pong models
-- `../../models/pg/breakout/` for Breakout models
-- `../../models/pg/pacman/` for Pacman models
+Trained models are saved in, and loaded from, `atari/models/pg/`, whatever directory you run from:
+- `ALE_Pong_v5/` for Pong models
+- `ALE_Breakout_v5/` for Breakout models
+- `ALE_MsPacman_v5/` for Pacman models
+
+The older models in `scripts/models/` are not searched. To load one, copy it into its game's folder.
 
 ### Model Naming Convention
 ```

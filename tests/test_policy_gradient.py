@@ -11,15 +11,19 @@ from unittest.mock import MagicMock
 # Add atari/algorithms to the path so the `pg` package resolves
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "atari", "algorithms"))
 
-try:
-    from pg.agent import Agent, DOWN, UP
-    from pg.memory import Memory
-    from pg.hyperparameters import HyperParameters
-    from pg.mlp_torch import MLP
-except ImportError as e:
-    pytest.skip(
-        f"Could not import Policy Gradient modules: {e}", allow_module_level=True
-    )
+from pg.agent import Agent, DOWN, UP
+from pg.memory import Memory
+from pg.hyperparameters import HyperParameters
+from pg.mlp_torch import MLP
+
+# The scripts folder holds the trainer
+sys.path.insert(
+    0,
+    os.path.join(
+        os.path.dirname(__file__), "..", "atari", "algorithms", "pg", "scripts"
+    ),
+)
+from pg_trainer import find_latest_model_episode
 
 
 def make_hyperparams(batch_size=10, save_interval=100):
@@ -105,9 +109,7 @@ class TestMLP:
 
     def test_mlp_save_and_load_network(self, tmp_path, monkeypatch):
         """save_network/load_network round-trip through the models directory."""
-        workdir = tmp_path / "atari" / "algorithms" / "pg"
-        workdir.mkdir(parents=True)
-        monkeypatch.chdir(workdir)
+        monkeypatch.setattr("pg.paths.MODELS_DIR", str(tmp_path))
 
         mlp = MLP(
             input_count=16,
@@ -118,14 +120,7 @@ class TestMLP:
         )
         mlp.save_network(100)
 
-        saved = (
-            tmp_path
-            / "atari"
-            / "models"
-            / "pg"
-            / "testgame"
-            / "torch_mlp_test_testgame_i16_h8_o1_100"
-        )
+        saved = tmp_path / "testgame" / "torch_mlp_test_testgame_i16_h8_o1_100"
         assert saved.exists()
 
         # Loading restores the same weights
@@ -141,6 +136,27 @@ class TestMLP:
         probability_a, _ = mlp.forward_pass(state)
         probability_b, _ = other.forward_pass(state)
         assert probability_a == pytest.approx(probability_b, abs=1e-6)
+
+        # Asking for an episode that was never saved is an error
+        with pytest.raises(FileNotFoundError):
+            other.load_network(200)
+
+    def test_trainer_finds_the_latest_saved_network(self, tmp_path, monkeypatch):
+        """The trainer looks where save_network saves, from any directory."""
+        monkeypatch.setattr("pg.paths.MODELS_DIR", str(tmp_path / "models"))
+        monkeypatch.chdir(tmp_path)
+        assert find_latest_model_episode("pong") == 0
+
+        mlp = MLP(
+            input_count=16,
+            hidden_layers_count=8,
+            output_count=1,
+            network_file="torch_mlp",
+            game_name="ALE_Pong_v5",
+        )
+        mlp.save_network(100)
+        mlp.save_network(1200)
+        assert find_latest_model_episode("pong") == 1200
 
 
 class TestAgent:
