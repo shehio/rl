@@ -219,8 +219,9 @@ def main():
 
     args = parser.parse_args()
 
-    # Dynamically find the latest episode for the game
-    latest_episode = find_latest_model_episode(args.game)
+    # Dynamically find the latest episode for the game. A fresh network starts at
+    # episode 0, or its first save would replace the latest checkpoint.
+    latest_episode = 0 if args.no_load_network else find_latest_model_episode(args.game)
 
     config = {
         "render": args.render,
