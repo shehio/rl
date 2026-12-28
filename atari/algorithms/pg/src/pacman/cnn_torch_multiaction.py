@@ -5,6 +5,8 @@ import numpy as np
 import os
 from typing import Tuple
 
+from ..paths import get_models_dir
+
 
 class CNNMultiAction(nn.Module):
     def __init__(
@@ -81,8 +83,14 @@ class CNNMultiAction(nn.Module):
         return x
 
     def forward_pass(self, input: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        # Reshape input from (6400,) to (1, input_channels, 80, 80)
-        input_reshaped = input.reshape(1, self.input_channels, 80, 80)
+        # preprocess_pacman_frame_color_aware stacks features with axis=-1 and
+        # ravels, so the flat vector is channels-LAST (80, 80, C). Reshaping it
+        # straight to (1, C, 80, 80) reinterprets interleaved pixels as whole
+        # channel planes and scrambles the conv input. Unpack in the layout it
+        # was written in, then move channels to the front.
+        input_reshaped = np.ascontiguousarray(
+            input.reshape(1, 80, 80, self.input_channels).transpose(0, 3, 1, 2)
+        )
         input_tensor = torch.from_numpy(input_reshaped).float().to(self.device)
 
         with torch.no_grad():
@@ -123,8 +131,11 @@ class CNNMultiAction(nn.Module):
             all_advantages.append(epdlogp)
 
         # Stack inputs and reshape for CNN
-        inputs = np.vstack(all_inputs)  # Shape: (batch_size, input_channels * 80 * 80)
-        inputs = inputs.reshape(-1, self.input_channels, 80, 80)  # Reshape for CNN
+        inputs = np.vstack(all_inputs)  # Shape: (batch_size, 80 * 80 * input_channels)
+        # Channels-last -> channels-first, same as forward_pass.
+        inputs = np.ascontiguousarray(
+            inputs.reshape(-1, 80, 80, self.input_channels).transpose(0, 3, 1, 2)
+        )
 
         inputs = torch.from_numpy(inputs).float().to(self.device)
         hidden = torch.from_numpy(np.vstack(all_hidden)).float().to(self.device)
@@ -165,22 +176,21 @@ class CNNMultiAction(nn.Module):
             file_name = f"{base_name}_{self.game_name}_cnn_ch{self.input_channels}_h{self.hidden_layers_count}_o{self.output_count}_{episode_number}"
 
             # Look in new models directory structure
-            models_dir = f"../../models/pg/{self.game_name}"
+            models_dir = get_models_dir(self.game_name)
             file_path = os.path.join(models_dir, file_name)
 
-            if os.path.exists(file_path):
-                state_dict = torch.load(file_path, map_location=self.device)
-                self.load_state_dict(state_dict)
-                print(f"Loaded CNN model: {file_path}")
-            else:
-                print(f"CNN model file not found: {file_path}")
+            if not os.path.exists(file_path):
+                raise FileNotFoundError(f"CNN model file not found: {file_path}")
+            state_dict = torch.load(file_path, map_location=self.device)
+            self.load_state_dict(state_dict)
+            print(f"Loaded CNN model: {file_path}")
 
     def save_network(self, episode_number: int) -> None:
         base_name = os.path.splitext(self.network_file)[0]
         file_name = f"{base_name}_{self.game_name}_cnn_ch{self.input_channels}_h{self.hidden_layers_count}_o{self.output_count}_{episode_number}"
 
         # Ensure the new models directory exists
-        models_dir = f"../../models/pg/{self.game_name}"
+        models_dir = get_models_dir(self.game_name)
         if not os.path.exists(models_dir):
             os.makedirs(models_dir, exist_ok=True)
 

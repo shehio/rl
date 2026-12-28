@@ -201,19 +201,19 @@ Watch our trained Deep Q-Network (DQN) agent playing Pong after 6 million traini
 ![Pong DQN Gameplay](assets/videos/pong_dqn_cnn_6M_gameplay.gif)
 
 **Model Details:**
-- **Algorithm**: Deep Q-Network (DQN) with Dueling CNN architecture
+- **Algorithm**: Stable Baselines3 DQN, trained with `atari/baselines/atari_baseline_train.py` (not the custom Dueling CNN)
 - **Environment**: ALE/Pong-v5 (Atari Learning Environment)
 - **Training Steps**: 6,000,000
-- **Architecture**: Convolutional Neural Network with dueling streams
+- **Architecture**: Stable Baselines3's default convolutional network (NatureCNN)
 - **Performance**: Achieves consistent high scores through strategic paddle positioning
 
 **Technical Specifications:**
 - **Input**: 4 stacked grayscale frames (84x84 pixels)
-- **Actions**: 2 discrete actions (UP/DOWN)
-- **Network**: 3 convolutional layers + dueling streams (value + advantage)
+- **Actions**: 6 discrete actions (NOOP, FIRE, RIGHT, LEFT, RIGHTFIRE, LEFTFIRE)
+- **Network**: 3 convolutional layers + one 512-unit fully connected layer
 - **Training**: Experience replay, target networks, epsilon-greedy exploration
 
-The agent demonstrates strong gameplay by learning to predict ball trajectories and position the paddle optimally. The dueling architecture separates value and advantage estimation for more stable learning.
+The agent demonstrates strong gameplay by learning to predict ball trajectories and position the paddle optimally.
 
 ### Demo: Breakout DQN Agent
 
@@ -222,16 +222,16 @@ Watch our trained Deep Q-Network (DQN) agent playing Breakout after 5 million tr
 ![Breakout DQN Gameplay](assets/videos/breakout_dqn_cnn_5M_gameplay.gif)
 
 **Model Details:**
-- **Algorithm**: Deep Q-Network (DQN) with Dueling CNN architecture
+- **Algorithm**: Stable Baselines3 DQN, trained with `atari/baselines/atari_baseline_train.py` (not the custom Dueling CNN)
 - **Environment**: ALE/Breakout-v5 (Atari Learning Environment)
 - **Training Steps**: 5,000,000
-- **Architecture**: Convolutional Neural Network with dueling streams
+- **Architecture**: Stable Baselines3's default convolutional network (NatureCNN)
 - **Performance**: Demonstrates advanced brick-breaking strategy and paddle control
 
 **Technical Specifications:**
 - **Input**: 4 stacked grayscale frames (84x84 pixels)
-- **Actions**: 3 discrete actions (LEFT/RIGHT/FIRE)
-- **Network**: 3 convolutional layers + dueling streams (value + advantage)
+- **Actions**: 4 discrete actions (NOOP, FIRE, RIGHT, LEFT)
+- **Network**: 3 convolutional layers + one 512-unit fully connected layer
 - **Training**: Experience replay, target networks, epsilon-greedy exploration
 
 The agent shows improved strategic gameplay by learning to break bricks efficiently while maintaining paddle control. The enhanced life tracking ensures episodes run until all lives are lost, providing longer gameplay demonstrations.
@@ -243,16 +243,16 @@ Watch our trained Deep Q-Network (DQN) agent playing Ms. Pacman after 10 million
 ![Ms. Pacman DQN Gameplay](assets/videos/mspacman_dqn_cnn_10M_gameplay.gif)
 
 **Model Details:**
-- **Algorithm**: Deep Q-Network (DQN) with Dueling CNN architecture
+- **Algorithm**: Stable Baselines3 DQN, trained with `atari/baselines/atari_baseline_train.py` (not the custom Dueling CNN)
 - **Environment**: ALE/MsPacman-v5 (Atari Learning Environment)
 - **Training Steps**: 10,000,000
-- **Architecture**: Convolutional Neural Network with dueling streams
+- **Architecture**: Stable Baselines3's default convolutional network (NatureCNN)
 - **Performance**: Advanced maze navigation, ghost avoidance, and power pellet strategy
 
 **Technical Specifications:**
 - **Input**: 4 stacked grayscale frames (84x84 pixels)
 - **Actions**: 9 discrete actions (8 directions + no-op)
-- **Network**: 3 convolutional layers + dueling streams (value + advantage)
+- **Network**: 3 convolutional layers + one 512-unit fully connected layer
 - **Training**: Experience replay, target networks, epsilon-greedy exploration
 
 The agent demonstrates sophisticated gameplay by learning to navigate complex mazes, collect dots efficiently, avoid ghosts strategically, and utilize power pellets effectively. The extended training (10M steps) enables the agent to develop advanced strategies for this complex multi-action environment.
@@ -264,16 +264,16 @@ Watch our trained Deep Q-Network (DQN) agent playing Space Invaders after 7.5 mi
 ![Space Invaders DQN Gameplay](assets/videos/spaceinvaders_dqn_cnn_7.5M_gameplay.gif)
 
 **Model Details:**
-- **Algorithm**: Deep Q-Network (DQN) with Dueling CNN architecture
+- **Algorithm**: Stable Baselines3 DQN, trained with `atari/baselines/atari_baseline_train.py` (not the custom Dueling CNN)
 - **Environment**: ALE/SpaceInvaders-v5 (Atari Learning Environment)
 - **Training Steps**: 7,500,000
-- **Architecture**: Convolutional Neural Network with dueling streams
+- **Architecture**: Stable Baselines3's default convolutional network (NatureCNN)
 - **Performance**: Strategic alien targeting, shield utilization, and movement optimization
 
 **Technical Specifications:**
 - **Input**: 4 stacked grayscale frames (84x84 pixels)
-- **Actions**: 3 discrete actions (LEFT/RIGHT/FIRE)
-- **Network**: 3 convolutional layers + dueling streams (value + advantage)
+- **Actions**: 6 discrete actions (NOOP, FIRE, RIGHT, LEFT, RIGHTFIRE, LEFTFIRE)
+- **Network**: 3 convolutional layers + one 512-unit fully connected layer
 - **Training**: Experience replay, target networks, epsilon-greedy exploration
 
 The agent demonstrates effective gameplay by learning to prioritize targets, use shields strategically, and maintain optimal positioning. The precise timestep naming (7.5M) reflects the exact training duration, showcasing the agent's development through extended training.
@@ -288,16 +288,16 @@ Watch our trained Proximal Policy Optimization (PPO) agent playing LunarLander a
 - **Algorithm**: Proximal Policy Optimization (PPO) with MLP policy
 - **Environment**: LunarLander-v3 (Box2D physics environment)
 - **Training Steps**: 20,000,000
-- **Architecture**: Multi-Layer Perceptron (MLP) with continuous action space
+- **Architecture**: Multi-Layer Perceptron (MLP) with discrete action space
 - **Performance**: Smooth lunar landing with fuel efficiency and safe touchdown
 
 **Technical Specifications:**
 - **Input**: 8-dimensional state vector (position, velocity, orientation, etc.)
-- **Actions**: 4 continuous actions (main engine, left/right thrusters, orientation)
-- **Network**: MLP with hidden layers (64, 64) and continuous action distribution
+- **Actions**: 4 discrete actions (do nothing, fire left engine, fire main engine, fire right engine)
+- **Network**: MLP with hidden layers (64, 64) and categorical action distribution
 - **Training**: PPO with clipped objective, value function baseline, and entropy regularization
 
-The agent demonstrates excellent control by learning to navigate the lunar surface, manage fuel consumption, and execute smooth landings. The continuous action space allows for precise control over the lander's thrusters and orientation, resulting in professional-quality lunar landings.
+The agent demonstrates excellent control by learning to navigate the lunar surface, manage fuel consumption, and execute smooth landings. At each step it picks one of the four discrete engine commands.
 
 ## Contributing
 

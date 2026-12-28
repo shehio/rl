@@ -5,6 +5,8 @@ import numpy as np
 import os
 from typing import Tuple
 
+from .paths import get_models_dir
+
 
 class MLP(nn.Module):
     def __init__(
@@ -130,22 +132,21 @@ class MLP(nn.Module):
             file_name = f"{base_name}_{self.game_name}_i{self.input_count}_h{self.hidden_layers_count}_o{self.output_count}_{episode_number}"
 
             # Look in new models directory structure
-            models_dir = f"../../models/pg/{self.game_name}"
+            models_dir = get_models_dir(self.game_name)
             file_path = os.path.join(models_dir, file_name)
 
-            if os.path.exists(file_path):
-                state_dict = torch.load(file_path, map_location=self.device)
-                self.load_state_dict(state_dict)
-                print(f"Loaded model: {file_path}")
-            else:
-                print(f"Model file not found: {file_path}")
+            if not os.path.exists(file_path):
+                raise FileNotFoundError(f"Model file not found: {file_path}")
+            state_dict = torch.load(file_path, map_location=self.device)
+            self.load_state_dict(state_dict)
+            print(f"Loaded model: {file_path}")
 
     def save_network(self, episode_number: int) -> None:
         base_name = os.path.splitext(self.network_file)[0]
         file_name = f"{base_name}_{self.game_name}_i{self.input_count}_h{self.hidden_layers_count}_o{self.output_count}_{episode_number}"
 
         # Ensure the new models directory exists
-        models_dir = f"../../models/pg/{self.game_name}"
+        models_dir = get_models_dir(self.game_name)
         if not os.path.exists(models_dir):
             os.makedirs(models_dir, exist_ok=True)
 

@@ -17,3 +17,13 @@ variable "key_name" {
   description = "Name of the AWS EC2 Key Pair to use for SSH access"
   default     = "generic"
 }
+
+variable "ssh_cidr" {
+  description = "Address range allowed to SSH in: your own IP, e.g. 203.0.113.7/32"
+  type        = string
+}
+
+variable "max_hours" {
+  description = "Hours after the first boot at which the instance stops itself"
+  default     = 12
+}

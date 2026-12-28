@@ -112,6 +112,7 @@ class DQNTrainer:
                             model_path, map_location=hyperparams.environment.device
                         )
                     )
+                    agent.target_model.load_state_dict(agent.online_model.state_dict())
                     print(f"Model loaded from {model_path}")
 
                     # Load epsilon value if JSON file exists
@@ -119,6 +120,7 @@ class DQNTrainer:
                         with open(epsilon_path, "r") as outfile:
                             param = json.load(outfile)
                             agent.epsilon = param.get("epsilon", agent.epsilon)
+                            agent.regrouped_frames = param.get("regrouped_frames", True)
                         print(f"Epsilon loaded: {agent.epsilon}")
                     else:
                         print(
@@ -189,10 +191,6 @@ class DQNTrainer:
                     if done or truncated:
                         break
 
-                # Update target network periodically
-                if episode % 100 == 0:
-                    agent.target_model.load_state_dict(agent.online_model.state_dict())
-
                 # Episode completed - detailed logging
                 current_time = time.time()  # Keep current time
                 time_passed = current_time - start_time  # Find episode duration
@@ -200,7 +198,8 @@ class DQNTrainer:
                     "%H:%M:%S", time.gmtime()
                 )  # Get current dateTime as HH:MM:SS
                 epsilon_dict = {
-                    "epsilon": agent.epsilon
+                    "epsilon": agent.epsilon,
+                    "regrouped_frames": agent.regrouped_frames,
                 }  # Create epsilon dict to save model as file
 
                 if (
@@ -213,11 +212,6 @@ class DQNTrainer:
                     torch.save(agent.online_model.state_dict(), weights_path)
                     with open(epsilon_path, "w") as outfile:
                         json.dump(epsilon_dict, outfile)
-
-                if hyperparams.model.train_model:
-                    agent.target_model.load_state_dict(
-                        agent.online_model.state_dict()
-                    )  # Update target model
 
                 last_100_ep_reward.append(total_reward)
                 avg_max_q_val = total_max_q_val / step if step > 0 else 0

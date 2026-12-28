@@ -160,48 +160,5 @@ def get_output_size(game_name: str, game_env=None) -> int:
 
 
 def get_network_file(game_name: str) -> str:
-    """Get default network file for a game by finding the most recent model."""
-    import os
-    import re
-
-    model_dir = "atari/scripts/policy-gradient/models"
-    if not os.path.exists(model_dir):
-        # Return base path if no models directory exists
-        config = get_game_config(game_name)
-        return config.network_file
-
-    # Pattern mapping for each game
-    pattern_map = {
-        "pong": r"torch_mlp_ALE_Pong_v5.*_(\d+)$",
-        "breakout": r"torch_mlp_ALE_Breakout_v5.*_(\d+)$",
-        "pacman": r"torch_mlp_pacman_ALE_MsPacman_v5_cnn.*_(\d+)$",  # Prioritize CNN models
-    }
-
-    pattern = pattern_map.get(game_name)
-    if not pattern:
-        config = get_game_config(game_name)
-        return config.network_file
-
-    max_episode = 0
-    latest_file = None
-
-    for fname in os.listdir(model_dir):
-        match = re.search(pattern, fname)
-        if match:
-            try:
-                ep = int(match.group(1))
-                if ep > max_episode:
-                    max_episode = ep
-                    latest_file = fname
-            except Exception:
-                continue
-
-    if latest_file:
-        # For MLP class, we need to return just the base name without the full path
-        # The MLP class will construct the full filename itself
-        config = get_game_config(game_name)
-        return config.network_file
-    else:
-        # Return base path if no existing models found
-        config = get_game_config(game_name)
-        return config.network_file
+    """Get the base file name of a game's networks. The network adds the rest."""
+    return get_game_config(game_name).network_file

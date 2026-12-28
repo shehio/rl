@@ -200,9 +200,11 @@ def main():
                 )
 
         except KeyboardInterrupt:
+            # Count the unfinished chunk too. find_latest_model reads this name.
+            current_timesteps = max(current_timesteps, model.num_timesteps)
             print(f"\nTraining stopped by user at {current_timesteps:,} timesteps")
             final_save_path = os.path.join(
-                model_dir, f"{base_model_path}_{current_timesteps}_final"
+                model_dir, f"{base_model_path}_{current_timesteps}"
             )
             model.save(final_save_path)
             print(f"Final model saved as: {final_save_path}")

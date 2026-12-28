@@ -52,10 +52,8 @@ def main():
     print("🧪 Running tests...")
     print()
 
-    # Run pytest (excluding problematic test)
-    if not run_command(
-        "python -m pytest tests/ -k 'not test_parse_arguments' -v", "Running pytest"
-    ):
+    # Run pytest
+    if not run_command("python -m pytest tests/ -v", "Running pytest"):
         return False
 
     print()

@@ -52,7 +52,7 @@ resource "aws_security_group" "allow_ssh" {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.ssh_cidr]
   }
   egress {
     from_port   = 0
@@ -69,6 +69,10 @@ resource "aws_instance" "gpu_runner" {
   subnet_id     = aws_subnet.main.id
   vpc_security_group_ids = [aws_security_group.allow_ssh.id]
 
+  # The instance shuts itself down (see user_data). Stopping ends the GPU charge but
+  # keeps the disk, so the checkpoints can still be copied. Then run terraform destroy.
+  instance_initiated_shutdown_behavior = "stop"
+
   tags = {
     Name = "pytorch-gpu-runner"
   }
@@ -79,13 +83,16 @@ resource "aws_instance" "gpu_runner" {
     exec > >(tee /var/log/user-data.log|logger -t user-data -s 2>/dev/console) 2>&1
     echo "Starting user data script..."
 
+    # Stop after this long whatever happens below, so a failed run doesn't keep billing
+    shutdown -h +${var.max_hours * 60}
+
     cd /home/ubuntu
     echo "Current directory: $(pwd)"
 
     # Clone using HTTPS instead of SSH
     echo "Cloning repository..."
-    git clone https://github.com/shehio/Policy-Gradient.git || true
-    cd Policy-Gradient
+    git clone https://github.com/shehio/rl.git || true
+    cd rl
     echo "Repository cloned to: $(pwd)"
 
     # Make setup script executable and run it

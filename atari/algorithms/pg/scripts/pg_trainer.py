@@ -15,6 +15,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".
 
 from pg.hyperparameters import HyperParameters
 from pg.game import Game
+from pg.paths import get_models_dir
 
 # Import game configs using absolute path
 sys.path.append(os.path.dirname(__file__))
@@ -34,9 +35,7 @@ except ImportError:
     wandb = None
 
 
-def find_latest_model_episode(
-    game_name: str, model_dir: str = "atari/scripts/policy-gradient/models"
-) -> int:
+def find_latest_model_episode(game_name: str) -> int:
     """Find the latest episode number for the given game by scanning the model directory."""
     import os
 
@@ -49,6 +48,8 @@ def find_latest_model_episode(
     if not pattern:
         return 0
     max_episode = 0
+    game_id = get_game_config(game_name).game_id
+    model_dir = get_models_dir(game_id.replace("/", "_").replace("-", "_"))
     if not os.path.exists(model_dir):
         return 0
     for fname in os.listdir(model_dir):
@@ -132,9 +133,19 @@ class PolicyGradientTrainer:
         return self.game_config.agent_class(policy_network, hyperparams)
 
     def preprocess_state(self, game: Game) -> np.ndarray:
-        """Preprocess the game state."""
+        """Preprocess the game state.
+
+        Games whose preprocessor differences against the previous raw frame
+        (pacman) read it from self.previous_frame, so we have to record the
+        current frame here for the next step. Without this the frame stays None
+        forever and preprocess_pacman_frame_color_aware_difference returns all
+        zeros on every step. Copy because a gymnasium env may hand back a view
+        onto a buffer it reuses.
+        """
         if self.game_config.preprocess_func:
-            return self.game_config.preprocess_func(game, self.previous_frame)
+            state = self.game_config.preprocess_func(game, self.previous_frame)
+            self.previous_frame = np.copy(game.observation)
+            return state
         return game.get_frame_difference()
 
     def post_step(self, game: Game, info: Dict[str, Any]) -> None:
@@ -147,9 +158,9 @@ class PolicyGradientTrainer:
         if self.game_config.post_episode_func:
             self.game_config.post_episode_func(game, agent)
 
-        # Reset frame for next episode (for games that need it)
-        if self.game_name == "pacman":
-            self.previous_frame = None
+        # Never difference across an episode boundary — the first frame of the
+        # new episode has no predecessor.
+        self.previous_frame = None
 
     def train(self):
         """Main training loop."""
@@ -276,8 +287,9 @@ def main():
 
     args = parser.parse_args()
 
-    # Dynamically find the latest episode for the game
-    latest_episode = find_latest_model_episode(args.game)
+    # Dynamically find the latest episode for the game. A fresh network starts at
+    # episode 0, or its first save would replace the latest checkpoint.
+    latest_episode = 0 if args.no_load_network else find_latest_model_episode(args.game)
 
     config = {
         "render": args.render,
