@@ -10,25 +10,24 @@ from unittest.mock import patch, MagicMock
 # Add the atari directory to the path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "atari", "baselines"))
 
-try:
-    from atari_baseline_train import (
-        parse_arguments,
-        get_env_name,
-        ensure_model_dir,
-        find_latest_model,
-    )
-    from atari_baseline_test import (
-        parse_arguments as test_parse_arguments,
-        detect_algorithm_from_model,
-    )
-except ImportError as e:
-    pytest.skip(f"Could not import atari baselines: {e}", allow_module_level=True)
+from atari_baseline_train import (
+    parse_arguments,
+    get_env_name,
+    ensure_model_dir,
+    find_latest_model,
+)
+
+# The new name must not start with "test_", or pytest runs it as a test
+from atari_baseline_test import (
+    parse_arguments as parse_test_arguments,
+    detect_algorithm_from_model,
+)
 
 
 def test_test_parse_arguments():
     """Test that argument parsing works with required arguments."""
     with patch("sys.argv", ["atari_baseline_test.py", "--model", "test_model"]):
-        args = test_parse_arguments()
+        args = parse_test_arguments()
         assert args.model == "test_model"
         assert args.env == "ALE/Pong-v5"
         assert args.episodes == 3
@@ -117,7 +116,7 @@ class TestAtariBaselineTest:
     def test_test_parse_arguments_defaults(self):
         """Test argument parsing with default values."""
         with patch("sys.argv", ["atari_baseline_test.py", "--model", "test_model"]):
-            args = test_parse_arguments()
+            args = parse_test_arguments()
             assert args.model == "test_model"
             assert args.env == "ALE/Pong-v5"
             assert args.episodes == 3
@@ -142,7 +141,7 @@ class TestAtariBaselineTest:
                 "0.05",
             ],
         ):
-            args = test_parse_arguments()
+            args = parse_test_arguments()
             assert args.model == "test_model"
             assert args.env == "ALE/Breakout-v5"
             assert args.episodes == 5
