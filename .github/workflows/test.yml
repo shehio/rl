@@ -26,7 +26,7 @@ jobs:
 
     - name: Run tests
       run: |
-        python -m pytest tests/ -k "not test_parse_arguments" -v
+        python -m pytest tests/ -v
 
     - name: Check code style
       run: |
