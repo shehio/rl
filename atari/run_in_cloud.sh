@@ -1,7 +1,7 @@
 #!/bin/bash
-## Assuming you have a key pair called in the current region and generic.pem in the current directory
-cd terraform
+## Assuming you have a key pair called generic in the current region and generic.pem in terraform/
+set -e
+cd "$(dirname "$0")/../terraform"
 terraform init
-terraform plan
-terraform apply -auto-approve
-ssh -i generic.pem ubuntu@<instance-public-ip>
+terraform apply
+ssh -i generic.pem "ubuntu@$(terraform output -raw public_ip)"
