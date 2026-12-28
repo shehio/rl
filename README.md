@@ -122,7 +122,7 @@ python atari/algorithms/dqn/scripts/dqn_trainer.py pong --no-load-network \
 python atari/algorithms/pg/scripts/pg_trainer.py pong --no-load-network --no-wandb
 ```
 
-Every trainer accepts `--no-wandb`, and `WANDB_MODE=disabled`/`offline` works too. If wandb is not installed, the scripts print a notice and train normally.
+Every trainer accepts `--no-wandb`, and `WANDB_MODE=disabled`/`offline` works too. If wandb is not installed or not logged in, the scripts print a notice and train normally.
 
 ### Launching Sweeps
 

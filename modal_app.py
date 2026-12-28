@@ -23,7 +23,7 @@ image = (
         "gymnasium[atari]==1.2.0",
         "ale-py==0.11.1",
         "opencv-python-headless==4.10.0.84",
-        "tensorboard==2.17.0",
+        "tensorboard==2.18.0",
         "wandb",
     )
     .add_local_dir(

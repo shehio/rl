@@ -26,20 +26,24 @@ def init_wandb(args):
         return None
 
     tags = args.wandb_tags.split(",") if args.wandb_tags else [args.algorithm, "sb3"]
-    return wandb.init(
-        entity="shehio",
-        project="rl-atari",
-        config={
-            "algorithm": args.algorithm,
-            "env": "LunarLander-v3",
-            "n_envs": 1,
-            "seed": args.seed,
-            "timesteps": str(args.timesteps) if args.timesteps else "infinite",
-            "policy": args.policy,
-        },
-        tags=tags,
-        sync_tensorboard=True,  # Stream SB3's tensorboard metrics to wandb
-    )
+    try:
+        return wandb.init(
+            entity="shehio",
+            project="rl-atari",
+            config={
+                "algorithm": args.algorithm,
+                "env": "LunarLander-v3",
+                "n_envs": 1,
+                "seed": args.seed,
+                "timesteps": str(args.timesteps) if args.timesteps else "infinite",
+                "policy": args.policy,
+            },
+            tags=tags,
+            sync_tensorboard=True,  # Stream SB3's tensorboard metrics to wandb
+        )
+    except Exception as e:  # not logged in, no network
+        print(f"wandb unavailable ({e}); continuing without experiment tracking")
+        return None
 
 
 def find_latest_model(models_dir, algorithm):

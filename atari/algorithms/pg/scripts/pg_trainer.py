@@ -83,22 +83,25 @@ class PolicyGradientTrainer:
                 print("wandb not installed; continuing without experiment tracking")
             return
 
-        self.wandb_run = wandb.init(
-            entity="shehio",
-            project="rl-atari",
-            config={
-                "algorithm": "pg-custom",
-                "env": self.game_config.game_id,
-                "game": self.game_name,
-                "learning_rate": hyperparams.learning_rate,
-                "decay_rate": hyperparams.decay_rate,
-                "gamma": hyperparams.gamma,
-                "batch_size": hyperparams.batch_size,
-                "save_interval": hyperparams.save_interval,
-                "hidden_layers_count": self.config.get("hidden_layers_count", 200),
-            },
-            tags=["pg-custom", self.game_name],
-        )
+        try:
+            self.wandb_run = wandb.init(
+                entity="shehio",
+                project="rl-atari",
+                config={
+                    "algorithm": "pg-custom",
+                    "env": self.game_config.game_id,
+                    "game": self.game_name,
+                    "learning_rate": hyperparams.learning_rate,
+                    "decay_rate": hyperparams.decay_rate,
+                    "gamma": hyperparams.gamma,
+                    "batch_size": hyperparams.batch_size,
+                    "save_interval": hyperparams.save_interval,
+                    "hidden_layers_count": self.config.get("hidden_layers_count", 200),
+                },
+                tags=["pg-custom", self.game_name],
+            )
+        except Exception as e:  # not logged in, no network
+            print(f"wandb unavailable ({e}); continuing without experiment tracking")
 
     def setup_network(self, game: Game) -> Any:
         """Setup the appropriate network based on game type."""

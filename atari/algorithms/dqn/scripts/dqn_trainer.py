@@ -44,27 +44,30 @@ class DQNTrainer:
                 print("wandb not installed; continuing without experiment tracking")
             return
 
-        self.wandb_run = wandb.init(
-            entity="shehio",
-            project="rl-atari",
-            config={
-                "algorithm": "dqn-custom",
-                "env": hyperparams.environment.environment,
-                "game": self.game_name,
-                "learning_rate": hyperparams.learning.alpha,
-                "gamma": hyperparams.learning.gamma,
-                "batch_size": hyperparams.training.batch_size,
-                "max_episode": hyperparams.training.max_episode,
-                "max_step": hyperparams.training.max_step,
-                "max_memory_len": hyperparams.training.max_memory_len,
-                "min_memory_len": hyperparams.training.min_memory_len,
-                "epsilon_start": hyperparams.exploration.epsilon_start,
-                "epsilon_decay": hyperparams.exploration.epsilon_decay,
-                "epsilon_minimum": hyperparams.exploration.epsilon_minimum,
-                "device": str(hyperparams.environment.device),
-            },
-            tags=["dqn-custom", self.game_name],
-        )
+        try:
+            self.wandb_run = wandb.init(
+                entity="shehio",
+                project="rl-atari",
+                config={
+                    "algorithm": "dqn-custom",
+                    "env": hyperparams.environment.environment,
+                    "game": self.game_name,
+                    "learning_rate": hyperparams.learning.alpha,
+                    "gamma": hyperparams.learning.gamma,
+                    "batch_size": hyperparams.training.batch_size,
+                    "max_episode": hyperparams.training.max_episode,
+                    "max_step": hyperparams.training.max_step,
+                    "max_memory_len": hyperparams.training.max_memory_len,
+                    "min_memory_len": hyperparams.training.min_memory_len,
+                    "epsilon_start": hyperparams.exploration.epsilon_start,
+                    "epsilon_decay": hyperparams.exploration.epsilon_decay,
+                    "epsilon_minimum": hyperparams.exploration.epsilon_minimum,
+                    "device": str(hyperparams.environment.device),
+                },
+                tags=["dqn-custom", self.game_name],
+            )
+        except Exception as e:  # not logged in, no network
+            print(f"wandb unavailable ({e}); continuing without experiment tracking")
 
     def train(self):
         """Main training loop."""

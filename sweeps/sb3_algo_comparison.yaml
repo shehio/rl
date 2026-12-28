@@ -22,4 +22,5 @@ command:
   - ${env}
   - python
   - ${program}
+  - --from-scratch
   - ${args}
