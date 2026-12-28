@@ -91,7 +91,7 @@ epsilon_end = 0.01
 epsilon_decay = 0.995
 
 # Target Network
-target_update_freq = 1000
+target_update_freq = 10000  # training steps
 ```
 
 ## 📊 Performance
@@ -101,6 +101,8 @@ target_update_freq = 1000
 - **Training Time**: 1-2 hours for 1M timesteps on GPU
 - **Memory Usage**: ~2GB for replay buffer
 
+These numbers and the committed checkpoints come from the code before 28 December 2026, which regrouped the pixel rows of each frame and updated the target network after every episode.
+
 ## 💾 Model Storage
 
 Trained models are saved in:
@@ -109,7 +111,7 @@ Trained models are saved in:
 
 ### File Types
 - **`.pkl`**: Model weights
-- **`.json`**: Epsilon values and training state
+- **`.json`**: Epsilon values and training state. A file without `regrouped_frames` marks a checkpoint from before 28 December 2026, and its frames are prepared the old way
 - **`.txt`**: Training logs and performance metrics
 
 ## 🔧 Dependencies
