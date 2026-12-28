@@ -68,7 +68,9 @@ class PolicyGradientTester:
     def preprocess_state(self, game: Game) -> np.ndarray:
         """Preprocess the game state."""
         if self.game_config.preprocess_func:
-            return self.game_config.preprocess_func(game, self.previous_frame)
+            state = self.game_config.preprocess_func(game, self.previous_frame)
+            self.previous_frame = np.copy(game.observation)
+            return state
         return game.get_frame_difference()
 
     def test(self):
